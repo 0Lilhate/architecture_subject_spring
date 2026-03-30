@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="003-create-user-roles" author="securemail">
+        <createTable tableName="user_roles" schemaName="auth_schema">
+            <column name="user_id" type="uuid">
+                <constraints nullable="false"/>
+            </column>
+            <column name="role_id" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <addPrimaryKey tableName="user_roles" schemaName="auth_schema"
+                       columnNames="user_id, role_id"/>
+        <addForeignKeyConstraint baseTableName="user_roles" baseTableSchemaName="auth_schema"
+                                 baseColumnNames="user_id"
+                                 referencedTableName="users" referencedTableSchemaName="auth_schema"
+                                 referencedColumnNames="id"
+                                 constraintName="fk_user_roles_user"/>
+        <addForeignKeyConstraint baseTableName="user_roles" baseTableSchemaName="auth_schema"
+                                 baseColumnNames="role_id"
+                                 referencedTableName="roles" referencedTableSchemaName="auth_schema"
+                                 referencedColumnNames="id"
+                                 constraintName="fk_user_roles_role"/>
+    </changeSet>
+</databaseChangeLog>

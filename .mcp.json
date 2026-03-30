@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "postgres_architecture_subject": {
+      "command": "docker",
+      "args": [
+        "run",
+        "--rm",
+        "-i",
+        "--env-file",
+        "D:\\projects\\VIBE_PROJECT\\architecture_subject_spring\\.claude\\.env",
+        "mcp-toolbox-postgres:0.24.0"
+      ]
+    }
+  }
+}

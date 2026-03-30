@@ -1,0 +1,193 @@
+# =============================================================
+# SecureMail: Local development infrastructure
+# Usage: docker-compose up -d
+# =============================================================
+
+services:
+
+  # -----------------------------------------------------------
+  # PostgreSQL 17 — single instance, 4 schemas
+  # Each service uses ?currentSchema=<schema> in JDBC URL
+  # -----------------------------------------------------------
+  postgres:
+    image: postgres:17-alpine
+    container_name: securemail-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-securemail}
+      POSTGRES_USER: ${POSTGRES_USER:-securemail}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-securemail_dev}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-securemail} -d ${POSTGRES_DB:-securemail}"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - securemail-net
+
+  # -----------------------------------------------------------
+  # GreenMail — test mail server (SMTP + IMAP)
+  # Emails sent via SMTP are immediately available via IMAP.
+  # This enables testing the full send → receive cycle locally.
+  #
+  # SMTP: localhost:3025
+  # IMAP: localhost:3143
+  # HTTP API: localhost:8090 (management)
+  # -----------------------------------------------------------
+  mailserver:
+    image: greenmail/standalone:2.1.2
+    container_name: securemail-mail
+    environment:
+      # Pre-create a test mailbox (user:password@domain)
+      GREENMAIL_OPTS: >-
+        -Dgreenmail.setup.test.all
+        -Dgreenmail.users=testuser:testpass@securemail.local
+        -Dgreenmail.hostname=0.0.0.0
+    ports:
+      - "3025:3025"   # SMTP
+      - "3143:3143"   # IMAP
+      - "8090:8080"   # HTTP API
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/service/readiness"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - securemail-net
+
+  # -----------------------------------------------------------
+  # Application services
+  # Uncomment when Dockerfiles are ready for each service.
+  # -----------------------------------------------------------
+
+  # gateway:
+  #   build:
+  #     context: .
+  #     dockerfile: securemail-gateway/Dockerfile
+  #   container_name: securemail-gateway
+  #   ports:
+  #     - "8080:8080"
+  #   environment:
+  #     JWT_SECRET: ${JWT_SECRET}
+  #     AUTH_SERVICE_URL: http://auth:8081
+  #     DOCUMENT_SERVICE_URL: http://document:8082
+  #     EMAIL_SERVICE_URL: http://email:8083
+  #     SYNC_SERVICE_URL: http://sync:8084
+  #   depends_on:
+  #     - auth
+  #     - document
+  #     - email
+  #     - sync
+  #   networks:
+  #     - securemail-net
+
+  # auth:
+  #   build:
+  #     context: .
+  #     dockerfile: securemail-auth/Dockerfile
+  #   container_name: securemail-auth
+  #   ports:
+  #     - "8081:8081"
+  #   environment:
+  #     SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-securemail}?currentSchema=auth_schema
+  #     SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-securemail}
+  #     SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-securemail_dev}
+  #     JWT_SECRET: ${JWT_SECRET}
+  #     JWT_EXPIRATION: ${JWT_EXPIRATION:-3600}
+  #     ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+  #     ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+  #   networks:
+  #     - securemail-net
+
+  # document:
+  #   build:
+  #     context: .
+  #     dockerfile: securemail-document/Dockerfile
+  #   container_name: securemail-document
+  #   ports:
+  #     - "8082:8082"
+  #   environment:
+  #     SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-securemail}?currentSchema=document_schema
+  #     SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-securemail}
+  #     SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-securemail_dev}
+  #     JWT_SECRET: ${JWT_SECRET}
+  #     AUTH_SERVICE_URL: http://auth:8081
+  #     EMAIL_SERVICE_URL: http://email:8083
+  #     FILE_STORAGE_PATH: ${FILE_STORAGE_PATH:-/app/storage/files}
+  #   volumes:
+  #     - document_files:/app/storage/files
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+  #   networks:
+  #     - securemail-net
+
+  # email:
+  #   build:
+  #     context: .
+  #     dockerfile: securemail-email/Dockerfile
+  #   container_name: securemail-email
+  #   ports:
+  #     - "8083:8083"
+  #   environment:
+  #     SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-securemail}?currentSchema=email_schema
+  #     SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-securemail}
+  #     SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-securemail_dev}
+  #     JWT_SECRET: ${JWT_SECRET}
+  #     DOCUMENT_SERVICE_URL: http://document:8082
+  #     # SMTP config (GreenMail)
+  #     SPRING_MAIL_HOST: mailserver
+  #     SPRING_MAIL_PORT: 3025
+  #     SPRING_MAIL_USERNAME: testuser@securemail.local
+  #     SPRING_MAIL_PASSWORD: testpass
+  #     SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "true"
+  #     # IMAP config (GreenMail)
+  #     MAIL_IMAP_HOST: mailserver
+  #     MAIL_IMAP_PORT: 3143
+  #     MAIL_IMAP_USERNAME: testuser@securemail.local
+  #     MAIL_IMAP_PASSWORD: testpass
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+  #     mailserver:
+  #       condition: service_healthy
+  #   networks:
+  #     - securemail-net
+
+  # sync:
+  #   build:
+  #     context: .
+  #     dockerfile: securemail-sync/Dockerfile
+  #   container_name: securemail-sync
+  #   ports:
+  #     - "8084:8084"
+  #   environment:
+  #     SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-securemail}?currentSchema=sync_schema
+  #     SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-securemail}
+  #     SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-securemail_dev}
+  #     JWT_SECRET: ${JWT_SECRET}
+  #     EMAIL_SERVICE_URL: http://email:8083
+  #     DOCUMENT_SERVICE_URL: http://document:8082
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+  #   networks:
+  #     - securemail-net
+
+volumes:
+  postgres_data:
+    driver: local
+  # document_files:
+  #   driver: local
+
+networks:
+  securemail-net:
+    driver: bridge

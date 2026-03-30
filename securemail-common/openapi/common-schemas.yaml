@@ -1,0 +1,36 @@
+components:
+  schemas:
+    ErrorResponse:
+      type: object
+      description: Standardized error response
+      properties:
+        error:
+          type: string
+          description: Error type
+        message:
+          type: string
+          description: Human-readable error message
+        status:
+          type: integer
+          description: HTTP status code
+        timestamp:
+          type: string
+          format: date-time
+          description: Error occurrence time
+
+    PageResponse:
+      type: object
+      description: Paginated response wrapper
+      properties:
+        content:
+          type: array
+          items: {}
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer

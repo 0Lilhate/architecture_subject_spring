@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="002-create-roles" author="securemail">
+        <createTable tableName="roles" schemaName="auth_schema">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true"/>
+            </column>
+            <column name="name" type="varchar(20)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+        </createTable>
+
+        <insert tableName="roles" schemaName="auth_schema">
+            <column name="name" value="ADMIN"/>
+        </insert>
+        <insert tableName="roles" schemaName="auth_schema">
+            <column name="name" value="USER"/>
+        </insert>
+        <insert tableName="roles" schemaName="auth_schema">
+            <column name="name" value="AUDITOR"/>
+        </insert>
+    </changeSet>
+</databaseChangeLog>
