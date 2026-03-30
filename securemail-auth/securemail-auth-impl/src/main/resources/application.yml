@@ -19,7 +19,6 @@ spring:
   liquibase:
     change-log: classpath:db/changelog/db.changelog-master.xml
     default-schema: auth_schema
-    liquibase-schema: public
 
 jwt:
   secret: ${JWT_SECRET:default-secret-key-for-development-only-change-in-production}

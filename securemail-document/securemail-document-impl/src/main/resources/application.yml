@@ -1,0 +1,38 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: securemail-document
+  datasource:
+    url: jdbc:postgresql://localhost:5432/securemail?currentSchema=document_schema
+    username: ${DB_USERNAME:securemail}
+    password: ${DB_PASSWORD:securemail_dev}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        default_schema: document_schema
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.xml
+    default-schema: document_schema
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+document:
+  storage-path: ${DOCUMENT_STORAGE_PATH:./storage}
+
+springdoc:
+  paths-to-match: /api/**
+  paths-to-exclude: /internal/**
+
+services:
+  auth:
+    url: ${AUTH_SERVICE_URL:http://localhost:8081}
+  email:
+    url: ${EMAIL_SERVICE_URL:http://localhost:8083}

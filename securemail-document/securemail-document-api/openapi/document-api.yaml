@@ -1,0 +1,473 @@
+openapi: 3.0.3
+info:
+  title: Document Service API
+  version: 1.0.0
+  description: Documents, RSA keys, digital signatures, encryption, and audit
+
+servers:
+  - url: /
+
+tags:
+  - name: documents
+    description: Document upload, sign, encrypt, send, verify
+  - name: keys
+    description: RSA key pair management
+  - name: internal
+    description: Service-to-service endpoints
+
+paths:
+  /api/documents/upload:
+    post:
+      operationId: uploadDocument
+      tags: [documents]
+      summary: Upload a document
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                description:
+                  type: string
+      responses:
+        '201':
+          description: Document uploaded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentDTO'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/documents:
+    get:
+      operationId: listDocuments
+      tags: [documents]
+      summary: List documents with pagination
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Document list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DocumentDTO'
+
+  /api/documents/{id}/download:
+    get:
+      operationId: downloadDocument
+      tags: [documents]
+      summary: Download document file
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: File content
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: Document not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/documents/{id}/sign:
+    post:
+      operationId: signDocument
+      tags: [documents]
+      summary: Sign a document (server-side)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Signature result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignatureResultDTO'
+        '404':
+          description: Document not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/documents/{id}/verify-external:
+    post:
+      operationId: verifyExternalSignature
+      tags: [documents]
+      summary: Verify an external signature
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Verification result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificationResultDTO'
+        '404':
+          description: Document not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/documents/{id}/encrypt:
+    post:
+      operationId: encryptDocument
+      tags: [documents]
+      summary: Encrypt document for recipient
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: recipientId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Encrypted document
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentDTO'
+        '404':
+          description: Document not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/documents/{id}/decrypt:
+    post:
+      operationId: decryptDocument
+      tags: [documents]
+      summary: Decrypt document
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Decrypted document
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentDTO'
+        '404':
+          description: Document not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/documents/{id}/verify:
+    post:
+      operationId: verifyDocument
+      tags: [documents]
+      summary: Verify document signature
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Verification result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificationResultDTO'
+        '404':
+          description: Document not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/documents/{id}/send:
+    post:
+      operationId: sendDocument
+      tags: [documents]
+      summary: "Full send workflow: sign -> encrypt -> email"
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: recipientId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: recipientEmail
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Sent document
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentDTO'
+        '404':
+          description: Document not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/keys/generate:
+    post:
+      operationId: generateKeyPair
+      tags: [keys]
+      summary: Generate RSA key pair
+      responses:
+        '201':
+          description: Key pair generated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicKeyDTO'
+
+  /api/keys/{userId}/public:
+    get:
+      operationId: getPublicKey
+      tags: [keys]
+      summary: "Get user's public key"
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Public key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicKeyDTO'
+        '404':
+          description: Key not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /internal/documents/incoming:
+    post:
+      operationId: registerIncoming
+      tags: [internal]
+      summary: Register incoming document from email
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IncomingDocumentRequest'
+      responses:
+        '201':
+          description: Document registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentDTO'
+
+  /internal/documents/audit:
+    get:
+      operationId: getAuditData
+      tags: [internal]
+      summary: Get audit data for date range
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Audit records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AuditRecordDTO'
+
+components:
+  schemas:
+    DocumentDTO:
+      type: object
+      description: Document information
+      properties:
+        id:
+          type: string
+          format: uuid
+        filename:
+          type: string
+        status:
+          type: string
+        ownerId:
+          type: string
+          format: uuid
+        senderId:
+          type: string
+          format: uuid
+        recipientId:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+
+    PublicKeyDTO:
+      type: object
+      description: "User's public key"
+      properties:
+        userId:
+          type: string
+          format: uuid
+        publicKey:
+          type: string
+        algorithm:
+          type: string
+        keySize:
+          type: integer
+
+    SignatureResultDTO:
+      type: object
+      description: Signature operation result
+      properties:
+        documentId:
+          type: string
+          format: uuid
+        signature:
+          type: string
+        status:
+          type: string
+
+    VerificationResultDTO:
+      type: object
+      description: Verification operation result
+      properties:
+        documentId:
+          type: string
+          format: uuid
+        valid:
+          type: boolean
+        status:
+          type: string
+
+    AuditRecordDTO:
+      type: object
+      description: Audit log record
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        documentId:
+          type: string
+          format: uuid
+        operation:
+          type: string
+        status:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    IncomingDocumentRequest:
+      type: object
+      description: Incoming document from email
+      properties:
+        fromAddress:
+          type: string
+        messageId:
+          type: string
+        attachment:
+          type: string
+        originalFilename:
+          type: string
+
+    ErrorResponse:
+      type: object
+      description: Standardized error response
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+        status:
+          type: integer
+        timestamp:
+          type: string
+          format: date-time

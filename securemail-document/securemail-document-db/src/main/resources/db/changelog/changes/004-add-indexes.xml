@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                       http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="004-add-indexes" author="securemail">
+        <createIndex tableName="documents" schemaName="document_schema" indexName="idx_documents_owner_id">
+            <column name="owner_id"/>
+        </createIndex>
+        <createIndex tableName="documents" schemaName="document_schema" indexName="idx_documents_status">
+            <column name="status"/>
+        </createIndex>
+        <createIndex tableName="user_keys" schemaName="document_schema" indexName="idx_user_keys_user_id">
+            <column name="user_id"/>
+        </createIndex>
+        <createIndex tableName="audit_log" schemaName="document_schema" indexName="idx_audit_log_created_at">
+            <column name="created_at"/>
+        </createIndex>
+        <createIndex tableName="audit_log" schemaName="document_schema" indexName="idx_audit_log_document_id">
+            <column name="document_id"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>
