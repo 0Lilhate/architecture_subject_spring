@@ -87,6 +87,39 @@ public class DocumentService {
         return documentRepository.save(doc);
     }
 
+    @Transactional
+    public Document updateSignature(UUID documentId, String signature, String status) {
+        Document doc = getDocument(documentId);
+        doc.setSignature(signature);
+        doc.setStatus(status);
+        return documentRepository.save(doc);
+    }
+
+    @Transactional
+    public Document updateDocumentEncryption(UUID documentId, String encryptedFilePath, UUID recipientId, String status) {
+        Document doc = getDocument(documentId);
+        doc.setEncryptedFilePath(encryptedFilePath);
+        doc.setRecipientId(recipientId);
+        doc.setStatus(status);
+        return documentRepository.save(doc);
+    }
+
+    @Transactional
+    public Document updateDocumentDecryption(UUID documentId, String decryptedFilePath, String status) {
+        Document doc = getDocument(documentId);
+        doc.setDecryptedFilePath(decryptedFilePath);
+        doc.setStatus(status);
+        return documentRepository.save(doc);
+    }
+
+    @Transactional
+    public Document updateDocumentSending(UUID documentId, UUID senderId, String status) {
+        Document doc = getDocument(documentId);
+        doc.setSenderId(senderId);
+        doc.setStatus(status);
+        return documentRepository.save(doc);
+    }
+
     public void validateStatusTransition(Document doc, String requiredStatus) {
         if (!requiredStatus.equals(doc.getStatus())) {
             throw new ConflictException("Document must be " + requiredStatus + " but is " + doc.getStatus());

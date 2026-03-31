@@ -1,0 +1,25 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: securemail-gateway
+  cloud:
+    gateway:
+      default-filters:
+        - DedupeResponseHeader=Access-Control-Allow-Origin
+
+jwt:
+  secret: ${JWT_SECRET:default-secret-key-for-development-only-change-in-production}
+
+springdoc:
+  swagger-ui:
+    urls:
+      - name: Auth Service
+        url: http://localhost:8081/v3/api-docs
+      - name: Document Service
+        url: http://localhost:8082/v3/api-docs
+      - name: Email Service
+        url: http://localhost:8083/v3/api-docs
+      - name: Sync Service
+        url: http://localhost:8084/v3/api-docs

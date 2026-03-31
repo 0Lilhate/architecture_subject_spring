@@ -1,0 +1,47 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: securemail-email
+  datasource:
+    url: jdbc:postgresql://localhost:5432/securemail?currentSchema=email_schema
+    username: ${DB_USERNAME:securemail}
+    password: ${DB_PASSWORD:securemail_dev}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        default_schema: email_schema
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.xml
+    default-schema: email_schema
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_SMTP_PORT:3025}
+    username: ${MAIL_USERNAME:testuser}
+    password: ${MAIL_PASSWORD:testpass}
+    properties:
+      mail:
+        smtp:
+          auth: false
+
+email:
+  outbox:
+    poll-interval: ${EMAIL_POLL_INTERVAL:10000}
+    max-retries: ${EMAIL_MAX_RETRIES:3}
+    base-delay: ${EMAIL_BASE_DELAY:30000}
+  imap:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_IMAP_PORT:3143}
+
+springdoc:
+  paths-to-match: /api/**
+  paths-to-exclude: /internal/**
+
+services:
+  document:
+    url: ${DOCUMENT_SERVICE_URL:http://localhost:8082}

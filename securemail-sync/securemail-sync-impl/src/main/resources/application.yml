@@ -1,0 +1,34 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: securemail-sync
+  datasource:
+    url: jdbc:postgresql://localhost:5432/securemail?currentSchema=sync_schema
+    username: ${DB_USERNAME:securemail}
+    password: ${DB_PASSWORD:securemail_dev}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        default_schema: sync_schema
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.xml
+    default-schema: sync_schema
+
+sync:
+  cron: ${SYNC_CRON:0 */5 * * * *}
+
+springdoc:
+  paths-to-match: /api/**
+  paths-to-exclude: /internal/**
+
+services:
+  email:
+    url: ${EMAIL_SERVICE_URL:http://localhost:8083}
+  document:
+    url: ${DOCUMENT_SERVICE_URL:http://localhost:8082}

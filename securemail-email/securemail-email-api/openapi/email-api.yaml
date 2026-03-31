@@ -1,0 +1,162 @@
+openapi: 3.0.3
+info:
+  title: Email Service API
+  version: 1.0.0
+  description: Email sending, receiving, outbox management
+
+servers:
+  - url: /
+
+tags:
+  - name: email-tasks
+    description: View email send tasks
+  - name: internal
+    description: Service-to-service endpoints
+
+paths:
+  /api/email/tasks:
+    get:
+      operationId: listTasks
+      tags: [email-tasks]
+      summary: List email tasks
+      responses:
+        '200':
+          description: Task list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EmailTaskDTO'
+
+  /api/email/tasks/{id}:
+    get:
+      operationId: getTask
+      tags: [email-tasks]
+      summary: Get email task by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Task details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailTaskDTO'
+        '404':
+          description: Task not found
+
+  /internal/email/enqueue:
+    post:
+      operationId: enqueue
+      tags: [internal]
+      summary: Enqueue email for sending
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailEnqueueRequest'
+      responses:
+        '202':
+          description: Task created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailTaskDTO'
+
+  /internal/email/fetch-incoming:
+    post:
+      operationId: fetchIncoming
+      tags: [internal]
+      summary: Trigger IMAP fetch of incoming emails
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FetchIncomingRequest'
+      responses:
+        '200':
+          description: Fetch result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FetchIncomingResponse'
+
+components:
+  schemas:
+    EmailTaskDTO:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        documentId:
+          type: string
+          format: uuid
+        recipientEmail:
+          type: string
+        status:
+          type: string
+        attempts:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        sentAt:
+          type: string
+          format: date-time
+
+    EmailEnqueueRequest:
+      type: object
+      required: [documentId, recipientEmail, senderEmail, subject, attachmentData, attachmentFilename]
+      properties:
+        documentId:
+          type: string
+          format: uuid
+        recipientEmail:
+          type: string
+        senderEmail:
+          type: string
+        subject:
+          type: string
+        attachmentData:
+          type: string
+        attachmentFilename:
+          type: string
+
+    FetchIncomingRequest:
+      type: object
+      properties:
+        folder:
+          type: string
+          default: INBOX
+
+    FetchIncomingResponse:
+      type: object
+      properties:
+        found:
+          type: integer
+        newCount:
+          type: integer
+        duplicates:
+          type: integer
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+        status:
+          type: integer
+        timestamp:
+          type: string
+          format: date-time

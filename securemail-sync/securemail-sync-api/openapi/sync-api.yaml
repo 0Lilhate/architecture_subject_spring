@@ -1,0 +1,315 @@
+openapi: 3.0.3
+info:
+  title: Sync Service API
+  version: 1.0.0
+  description: Scheduled sync, period sync, and reports
+
+servers:
+  - url: /
+
+tags:
+  - name: sync
+    description: Sync triggers and history
+  - name: reports
+    description: Email and operations reports
+
+paths:
+  /api/sync/trigger:
+    post:
+      operationId: trigger
+      tags: [sync]
+      summary: Manual sync trigger
+      responses:
+        '200':
+          description: Sync result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncResultDTO'
+        '500':
+          description: Sync failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/sync/period:
+    post:
+      operationId: periodSync
+      tags: [sync]
+      summary: Sync for a specific date range
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PeriodSyncRequest'
+      responses:
+        '200':
+          description: Sync result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncResultDTO'
+        '400':
+          description: Invalid period
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/sync/history:
+    get:
+      operationId: history
+      tags: [sync]
+      summary: Sync history
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Paginated sync history
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncHistoryPage'
+
+  /api/reports/emails:
+    get:
+      operationId: emailReport
+      tags: [reports]
+      summary: Email delivery report
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Email report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailReportDTO'
+        '400':
+          description: Invalid parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/reports/operations:
+    get:
+      operationId: operationsReport
+      tags: [reports]
+      summary: Crypto operations report
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Operations report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationsReportDTO'
+        '400':
+          description: Invalid parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/reports/summary:
+    get:
+      operationId: summaryReport
+      tags: [reports]
+      summary: Combined summary report
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Summary report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SummaryReportDTO'
+        '400':
+          description: Invalid parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    SyncResultDTO:
+      type: object
+      description: Sync operation result
+      properties:
+        syncId:
+          type: string
+          format: uuid
+        status:
+          type: string
+        found:
+          type: integer
+        newCount:
+          type: integer
+        duration:
+          type: string
+
+    SyncHistoryDTO:
+      type: object
+      description: Sync history entry
+      properties:
+        id:
+          type: string
+          format: uuid
+        syncType:
+          type: string
+        status:
+          type: string
+        found:
+          type: integer
+        newCount:
+          type: integer
+        startedAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+
+    SyncHistoryPage:
+      type: object
+      description: Paginated sync history
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/SyncHistoryDTO'
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+
+    PeriodSyncRequest:
+      type: object
+      description: Period sync request
+      required: [startDate, endDate]
+      properties:
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+
+    EmailReportDTO:
+      type: object
+      description: Email statistics report
+      properties:
+        total:
+          type: integer
+          format: int64
+        sent:
+          type: integer
+          format: int64
+        failed:
+          type: integer
+          format: int64
+        avgPerDay:
+          type: number
+          format: double
+        failureRate:
+          type: number
+          format: double
+
+    OperationsReportDTO:
+      type: object
+      description: Crypto operations report
+      properties:
+        total:
+          type: integer
+          format: int64
+        byType:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int64
+        successRate:
+          type: number
+          format: double
+
+    SummaryReportDTO:
+      type: object
+      description: Combined summary report
+      properties:
+        period:
+          $ref: '#/components/schemas/PeriodDTO'
+        emails:
+          $ref: '#/components/schemas/EmailReportDTO'
+        operations:
+          $ref: '#/components/schemas/OperationsReportDTO'
+
+    PeriodDTO:
+      type: object
+      description: Report period
+      properties:
+        from:
+          type: string
+        to:
+          type: string
+
+    ErrorResponse:
+      type: object
+      description: Standardized error response
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+        status:
+          type: integer
+        timestamp:
+          type: string
+          format: date-time

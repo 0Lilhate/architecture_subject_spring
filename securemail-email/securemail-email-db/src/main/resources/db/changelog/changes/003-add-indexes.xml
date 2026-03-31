@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                       http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="003-add-indexes" author="securemail">
+        <createIndex tableName="email_tasks" schemaName="email_schema" indexName="idx_email_tasks_status">
+            <column name="status"/>
+        </createIndex>
+        <createIndex tableName="email_tasks" schemaName="email_schema" indexName="idx_email_tasks_document_id">
+            <column name="document_id"/>
+        </createIndex>
+        <createIndex tableName="email_tasks" schemaName="email_schema" indexName="idx_email_tasks_next_retry">
+            <column name="next_retry_at"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>

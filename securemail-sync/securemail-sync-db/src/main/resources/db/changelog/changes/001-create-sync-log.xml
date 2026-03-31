@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                       http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="001-create-sync-log" author="securemail">
+        <createTable tableName="sync_log" schemaName="sync_schema">
+            <column name="id" type="uuid"><constraints primaryKey="true"/></column>
+            <column name="sync_type" type="varchar(20)"><constraints nullable="false"/></column>
+            <column name="status" type="varchar(20)"><constraints nullable="false"/></column>
+            <column name="found_count" type="int"/>
+            <column name="new_count" type="int"/>
+            <column name="error_message" type="text"/>
+            <column name="started_at" type="timestamp"><constraints nullable="false"/></column>
+            <column name="finished_at" type="timestamp"/>
+        </createTable>
+    </changeSet>
+</databaseChangeLog>
